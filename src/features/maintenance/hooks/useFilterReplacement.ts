@@ -59,7 +59,7 @@ export interface UseFilterReplacementReturn {
   zone:            FilterReplacementZone
   isLoading:       boolean
   error:           string | null
-  markAsReplaced:  (notes?: string) => Promise<void>
+  markAsReplaced:  (notes?: string, date?: string) => Promise<void>
   updateSettings:  (cadenceConfig: CadenceConfig, supplies: FilterReplacementSupplyLink[], alertEnabled: boolean) => Promise<void>
 }
 
@@ -245,7 +245,7 @@ export function useFilterReplacement(): UseFilterReplacementReturn {
 
   useEffect(() => { void fetchData() }, [fetchData])
 
-  const markAsReplaced = useCallback(async (notes?: string) => {
+  const markAsReplaced = useCallback(async (notes?: string, date?: string) => {
     if (!stationId) return
 
     // Deduct all linked supplies sequentially
@@ -268,12 +268,16 @@ export function useFilterReplacement(): UseFilterReplacementReturn {
       }
     }
 
+    const ts = date
+      ? new Date(`${date}T00:00:00+08:00`).toISOString()
+      : new Date().toISOString()
+
     const firstDeduction = deductions[0] ?? null
     const { error: e } = await supabase
       .from('filter_replacement_logs')
       .insert({
         station_id:  stationId,
-        replaced_at: new Date().toISOString(),
+        replaced_at: ts,
         ...(notes ? { notes } : {}),
         ...(firstDeduction
           ? { linked_supply_id: firstDeduction.supply_id, qty_deducted: firstDeduction.qty_deducted }

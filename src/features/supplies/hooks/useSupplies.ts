@@ -17,7 +17,6 @@ interface UseSuppliesReturn {
   updateSupply: (id: string, input: Partial<SupplyInput>) => Promise<void>
   deleteSupply: (id: string) => Promise<void>
   adjustQty: (id: string, newQty: number) => Promise<void>
-  deductForSale: (productId: string, qtySold: number) => Promise<void>
 }
 
 export function useSupplies(): UseSuppliesReturn {
@@ -73,16 +72,21 @@ export function useSupplies(): UseSuppliesReturn {
   const saveProductLinks = useCallback(async (supplyId: string, links: SupplyProductLink[]) => {
     if (!stationId) return
     const validLinks = links.filter((l) => l.product_id)
-    // Return early if nothing to save — avoids 403 from unconfigured RLS policy
-    if (validLinks.length === 0) return
 
-    // Delete existing links; filter by station_id to satisfy RLS policy
+    // Always delete existing links first — including when clearing all links.
+    // The early-return guard that previously blocked this was added before the
+    // supply_product_links RLS policy existed (migration 20260617000000 added a
+    // FOR ALL policy that covers DELETE). Skipping DELETE when validLinks is empty
+    // left stale junction-table rows that caused continued stock deductions and
+    // incorrect "Used For" / modal state after a supply was unlinked.
     const { error: deleteErr } = await supabase
       .from('supply_product_links')
       .delete()
       .eq('supply_id', supplyId)
       .eq('station_id', stationId)
-    if (deleteErr) return
+    if (deleteErr) throw new Error(deleteErr.message)
+
+    if (validLinks.length === 0) return
 
     const { error: insertErr } = await supabase.from('supply_product_links').insert(
       validLinks.map((l) => ({
@@ -149,21 +153,7 @@ export function useSupplies(): UseSuppliesReturn {
     await fetchData()
   }, [fetchData])
 
-  const deductForSale = useCallback(async (productId: string, qtySold: number) => {
-    if (!stationId) return
-    const linked = data.filter((s) => s.linked_product_id === productId && s.qty > 0)
-    if (linked.length === 0) return
-    await Promise.all(
-      linked.map((s) => {
-        const deduct = qtySold * s.units_per_sale
-        const newQty = Math.max(0, s.qty - deduct)
-        return supabase.from('supplies').update({ qty: newQty }).eq('id', s.id)
-      })
-    )
-    await fetchData()
-  }, [stationId, data, fetchData])
-
-  return { data, isLoading, error, addSupply, updateSupply, deleteSupply, adjustQty, deductForSale }
+  return { data, isLoading, error, addSupply, updateSupply, deleteSupply, adjustQty }
 }
 
 export { computeStatus }

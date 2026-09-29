@@ -39,7 +39,7 @@ export interface UseBacteriologicalTestReturn {
   zone:            LabTestZone
   isLoading:       boolean
   error:           string | null
-  markAsCompleted: (notes?: string) => Promise<void>
+  markAsCompleted: (notes?: string, date?: string) => Promise<void>
   updateSettings:  (cadenceConfig: CadenceConfig, alertEnabled: boolean) => Promise<void>
 }
 
@@ -191,13 +191,16 @@ export function useBacteriologicalTest(): UseBacteriologicalTestReturn {
 
   useEffect(() => { void fetchData() }, [fetchData])
 
-  const markAsCompleted = useCallback(async (notes?: string) => {
+  const markAsCompleted = useCallback(async (notes?: string, date?: string) => {
     if (!stationId) return
+    const ts = date
+      ? new Date(`${date}T00:00:00+08:00`).toISOString()
+      : new Date().toISOString()
     const { error: e } = await supabase
       .from('bacteriological_test_logs')
       .insert({
         station_id: stationId,
-        tested_at:  new Date().toISOString(),
+        tested_at:  ts,
         ...(notes ? { notes } : {}),
       })
     if (e) throw new Error(e.message)

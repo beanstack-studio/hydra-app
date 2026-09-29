@@ -60,7 +60,7 @@ export interface UseBackwashTrackerReturn {
   isLoading: boolean
   isConfigured: boolean
   error: string | null
-  markAsBackwashed: (notes?: string) => Promise<void>
+  markAsBackwashed: (notes?: string, date?: string) => Promise<void>
   updateThreshold: (threshold: number, alertEnabled: boolean) => Promise<void>
 }
 
@@ -180,15 +180,19 @@ export function useBackwashTracker(): UseBackwashTrackerReturn {
 
   useEffect(() => { void fetchData() }, [fetchData])
 
-  const markAsBackwashed = useCallback(async (notes?: string) => {
+  const markAsBackwashed = useCallback(async (notes?: string, date?: string) => {
     if (!stationId) return
     const { slimCount, roundCount } = useBackwashStore.getState()
+
+    const ts = date
+      ? new Date(`${date}T00:00:00+08:00`).toISOString()
+      : new Date().toISOString()
 
     const { error: e } = await supabase
       .from('backwash_logs')
       .insert({
         station_id:              stationId,
-        backwashed_at:           new Date().toISOString(),
+        backwashed_at:           ts,
         slim_count_at_backwash:  slimCount,
         round_count_at_backwash: roundCount,
         ...(notes ? { notes } : {}),

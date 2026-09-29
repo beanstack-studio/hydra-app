@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Droplets, CheckCircle2, AlertTriangle, Settings, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { useBackwashTracker } from '../hooks/useBackwashTracker'
 import { BackwashSettingsModal } from './BackwashSettingsModal'
 import { BackwashHistoryModal } from './BackwashHistoryModal'
+import { MarkCompletedModal } from './MarkCompletedModal'
 import { formatDate, cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { useAuthStore } from '@/stores/authStore'
@@ -37,11 +37,9 @@ export function BackwashCard() {
     updateThreshold,
   } = useBackwashTracker()
 
-  const [isMarking,    setIsMarking]    = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [historyOpen,  setHistoryOpen]  = useState(false)
-  const [noteExpanded, setNoteExpanded] = useState(false)
-  const [noteText,     setNoteText]     = useState('')
+  const [markModalOpen, setMarkModalOpen] = useState(false)
+  const [settingsOpen,  setSettingsOpen]  = useState(false)
+  const [historyOpen,   setHistoryOpen]   = useState(false)
 
   if (isLoading) return <LoadingSkeleton rows={3} />
 
@@ -126,26 +124,17 @@ export function BackwashCard() {
     ? `Last backwash: ${formatDate(lastBackwashedAt)}`
     : 'Not yet backwashed'
 
-  const handleCancelNote = () => {
-    setNoteExpanded(false)
-    setNoteText('')
-  }
-
-  const handleBackwash = async () => {
-    setIsMarking(true)
+  const handleBackwash = async (notes?: string, date?: string) => {
     try {
-      await markAsBackwashed(noteText.trim() || undefined)
+      await markAsBackwashed(notes, date)
       toast({ title: 'Backwash logged', description: 'Counter reset to 0.' })
-      setNoteExpanded(false)
-      setNoteText('')
+      setMarkModalOpen(false)
     } catch (e) {
       toast({
         title: 'Failed to log backwash',
         description: e instanceof Error ? e.message : 'Something went wrong',
         variant: 'destructive',
       })
-    } finally {
-      setIsMarking(false)
     }
   }
 
@@ -234,50 +223,16 @@ export function BackwashCard() {
             </button>
           </div>
 
-          {/* Right: inline note expand OR mark button */}
-          {noteExpanded ? (
-            <div className="flex flex-col gap-2 md:min-w-[200px]">
-              <Input
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                placeholder="Add a note (optional)"
-                className="text-sm"
-                autoFocus
-              />
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  disabled={isMarking}
-                  onClick={handleCancelNote}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="flex-1"
-                  disabled={isMarking}
-                  onClick={() => void handleBackwash()}
-                >
-                  {isMarking ? 'Logging…' : 'Log it'}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0 w-full md:w-auto"
-              disabled={isMarking}
-              onClick={() => setNoteExpanded(true)}
-            >
-              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-              Mark as Backwashed
-            </Button>
-          )}
+          {/* Right: action button */}
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 w-full md:w-auto"
+            onClick={() => setMarkModalOpen(true)}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+            Mark as Backwashed
+          </Button>
         </div>
 
       </div>
@@ -295,6 +250,15 @@ export function BackwashCard() {
       <BackwashHistoryModal
         isOpen={historyOpen}
         onClose={() => setHistoryOpen(false)}
+      />
+
+      <MarkCompletedModal
+        isOpen={markModalOpen}
+        onClose={() => setMarkModalOpen(false)}
+        title="Backwash Tracker"
+        confirmLabel="Log it"
+        isOwner={isOwner}
+        onConfirm={handleBackwash}
       />
     </>
   )

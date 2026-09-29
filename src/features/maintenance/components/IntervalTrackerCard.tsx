@@ -2,10 +2,10 @@ import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, CheckCircle2, Settings, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { useToast } from '@/hooks/use-toast'
 import { formatDate, cn } from '@/lib/utils'
+import { MarkCompletedModal } from './MarkCompletedModal'
 
 export type TrackerZone = 'green' | 'yellow' | 'red'
 
@@ -14,7 +14,7 @@ export interface IntervalTrackerCardProps {
   title: string
   /** Lucide icon for the green/normal state */
   icon: LucideIcon
-  /** Button label: "Mark as Replaced" | "Mark as Tested" */
+  /** Button label and modal confirm label: "Mark as Replaced" | "Mark as Tested" */
   actionLabel: string
   /** Singular noun for the count row: "replacement" | "test" */
   countNoun: string
@@ -33,7 +33,7 @@ export interface IntervalTrackerCardProps {
   isLoading:    boolean
   error:        string | null
   // Callbacks
-  onMarkCompleted: (notes?: string) => Promise<void>
+  onMarkCompleted: (notes?: string, date?: string) => Promise<void>
   onSettingsOpen:  () => void
   onHistoryOpen:   () => void
   // Auth
@@ -71,9 +71,7 @@ export function IntervalTrackerCard({
 }: IntervalTrackerCardProps) {
   const { toast } = useToast()
 
-  const [isMarking,    setIsMarking]    = useState(false)
-  const [noteExpanded, setNoteExpanded] = useState(false)
-  const [noteText,     setNoteText]     = useState('')
+  const [markModalOpen, setMarkModalOpen] = useState(false)
 
   if (isLoading) return <LoadingSkeleton rows={3} />
 
@@ -163,33 +161,25 @@ export function IntervalTrackerCard({
   const countLabel = `${eventsTotal} ${countNoun}${eventsTotal !== 1 ? 's' : ''} all time`
 
   // ── Handlers ────────────────────────────────────────────────────────────────
-  const handleCancelNote = () => {
-    setNoteExpanded(false)
-    setNoteText('')
-  }
-
-  const handleMark = async () => {
-    setIsMarking(true)
+  const handleMark = async (notes?: string, date?: string) => {
     try {
-      await onMarkCompleted(noteText.trim() || undefined)
+      await onMarkCompleted(notes, date)
       toast({
         title:       successToastTitle,
         description: successToastDescription,
       })
-      setNoteExpanded(false)
-      setNoteText('')
+      setMarkModalOpen(false)
     } catch (e) {
       toast({
         title:       'Failed to log',
         description: e instanceof Error ? e.message : 'Something went wrong',
         variant:     'destructive',
       })
-    } finally {
-      setIsMarking(false)
     }
   }
 
   return (
+    <>
     <div className="rounded-xl border border-border bg-card p-5 space-y-3">
 
       {/* Header */}
@@ -272,51 +262,27 @@ export function IntervalTrackerCard({
           </button>
         </div>
 
-        {/* Right: inline note expand OR action button */}
-        {noteExpanded ? (
-          <div className="flex flex-col gap-2 md:min-w-[200px]">
-            <Input
-              value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
-              placeholder="Add a note (optional)"
-              className="text-sm"
-              autoFocus
-            />
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                disabled={isMarking}
-                onClick={handleCancelNote}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="flex-1"
-                disabled={isMarking}
-                onClick={() => void handleMark()}
-              >
-                {isMarking ? 'Logging…' : 'Log it'}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 w-full md:w-auto"
-            disabled={isMarking}
-            onClick={() => setNoteExpanded(true)}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-            {actionLabel}
-          </Button>
-        )}
+        {/* Right: action button */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0 w-full md:w-auto"
+          onClick={() => setMarkModalOpen(true)}
+        >
+          <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+          {actionLabel}
+        </Button>
       </div>
     </div>
+
+    <MarkCompletedModal
+      isOpen={markModalOpen}
+      onClose={() => setMarkModalOpen(false)}
+      title={title}
+      confirmLabel="Log it"
+      isOwner={isOwner}
+      onConfirm={handleMark}
+    />
+    </>
   )
 }
