@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
+import { SearchSelect } from '@/components/shared/SearchSelect'
 import { useSupplyPurchaseHistory } from '../hooks/useSupplyPurchaseHistory'
 import { DataTable } from '@/components/shared/DataTable'
 import type { Column } from '@/components/shared/DataTable'
@@ -33,8 +34,6 @@ interface SupplyModalProps {
 }
 
 const EMPTY_LINK: SupplyProductLink = { product_id: '', units_per_sale: 1 }
-
-const selectClass = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function computePricePerUnit(row: Expense): number | null {
   if (row.price_per_unit != null) return row.price_per_unit
@@ -190,16 +189,13 @@ export function SupplyModal({ isOpen, onClose, supply, products, onAdd, onUpdate
 
           {linkRows.map((row, i) => (
             <div key={i} className="flex items-center gap-2">
-              <select
-                value={row.product_id}
-                onChange={(e) => updateLink(i, 'product_id', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— None —</option>
-                {sellableProducts.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
+              <SearchSelect
+                items={sellableProducts}
+                value={row.product_id || null}
+                onChange={(id) => updateLink(i, 'product_id', id ?? '')}
+                placeholder="Search products…"
+                className="flex-1 min-w-0"
+              />
               <Input
                 type="number"
                 min={0.01}
