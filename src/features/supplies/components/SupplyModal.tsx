@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
 import { useSupplyPurchaseHistory } from '../hooks/useSupplyPurchaseHistory'
+import { DataTable } from '@/components/shared/DataTable'
+import type { Column } from '@/components/shared/DataTable'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import type { Expense } from '@/features/expenses/types'
 import type { Supply, SupplyInput, SupplyProductLink } from '../types'
@@ -39,6 +41,40 @@ function computePricePerUnit(row: Expense): number | null {
   if (row.qty && row.qty > 0) return row.price / row.qty
   return null
 }
+
+const historyColumns: Column<Expense>[] = [
+  {
+    key: 'date',
+    header: 'Date',
+    render: (row) => <span className="whitespace-nowrap">{formatDate(row.expense_date)}</span>,
+  },
+  {
+    key: 'supplier',
+    header: 'Supplier',
+    render: (row) => <span className="text-muted-foreground">{row.supplier ?? '—'}</span>,
+  },
+  {
+    key: 'qty',
+    header: 'Qty',
+    className: 'text-right',
+    render: (row) => <span>{row.qty ?? '—'}</span>,
+  },
+  {
+    key: 'price_per_unit',
+    header: 'Price/unit',
+    className: 'text-right',
+    render: (row) => {
+      const ppu = computePricePerUnit(row)
+      return <span>{ppu != null ? formatCurrency(ppu) : '—'}</span>
+    },
+  },
+  {
+    key: 'total',
+    header: 'Total',
+    className: 'text-right',
+    render: (row) => <span className="font-medium">{formatCurrency(row.price)}</span>,
+  },
+]
 
 export function SupplyModal({ isOpen, onClose, supply, products, onAdd, onUpdate }: SupplyModalProps) {
   const { toast } = useToast()
@@ -236,33 +272,12 @@ export function SupplyModal({ isOpen, onClose, supply, products, onAdd, onUpdate
                   No expense records found for this item. Log supply purchases in Expenses (category: Supplies, select this item) to track history here.
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-md border border-border">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-border bg-muted/60">
-                        <th className="px-3 py-2 text-left font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Date</th>
-                        <th className="px-3 py-2 text-left font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Supplier</th>
-                        <th className="px-3 py-2 text-right font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Qty</th>
-                        <th className="px-3 py-2 text-right font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Price/unit</th>
-                        <th className="px-3 py-2 text-right font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {purchaseHistory.map((row) => {
-                        const pricePerUnit = computePricePerUnit(row)
-                        return (
-                          <tr key={row.id} className="border-b border-border last:border-0">
-                            <td className="px-3 py-2 text-foreground whitespace-nowrap">{formatDate(row.expense_date)}</td>
-                            <td className="px-3 py-2 text-muted-foreground">{row.supplier ?? '—'}</td>
-                            <td className="px-3 py-2 text-right text-foreground">{row.qty ?? '—'}</td>
-                            <td className="px-3 py-2 text-right text-foreground">{pricePerUnit != null ? formatCurrency(pricePerUnit) : '—'}</td>
-                            <td className="px-3 py-2 text-right font-medium text-foreground">{formatCurrency(row.price)}</td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  columns={historyColumns}
+                  data={purchaseHistory}
+                  rowKey={(row) => row.id}
+                  pageSize={5}
+                />
               )}
             </div>
           )}

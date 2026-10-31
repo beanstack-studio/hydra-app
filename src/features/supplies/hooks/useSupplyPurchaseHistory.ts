@@ -32,21 +32,40 @@ export function useSupplyPurchaseHistory(supplyName: string | null): UseSupplyPu
     setIsLoading(true)
     setError(null)
     try {
-      // Fetch recent supplies-category expenses; filter client-side so renamed
-      // supply items are still matched correctly.
-      const { data: rows, error: e } = await supabase
+      // Phase 1 — count total supplies-category rows for this station.
+      // Supabase silently caps unfiltered queries at 1 000 rows; a station
+      // with many supply purchases over time can exceed that, so we batch.
+      const { count, error: countErr } = await supabase
         .from('expenses')
-        .select('*')
+        .select('*', { count: 'exact', head: true })
         .eq('station_id', stationId)
         .eq('category', 'supplies')
-        .order('expense_date', { ascending: false })
-        .limit(200)
-      if (e) throw new Error(e.message)
+      if (countErr) throw new Error(countErr.message)
 
-      const matched = (rows ?? [] as Expense[])
-        .filter((row) => matchesSupply((row as Expense).item, supplyName))
-        .slice(0, 10) as Expense[]
+      const total = count ?? 0
+      if (total === 0) { setData([]); return }
 
+      // Phase 2 — fetch all rows in parallel 1 000-row batches, then
+      // filter client-side so renamed supply items still match older records.
+      const BATCH = 1000
+      const batchResults = await Promise.all(
+        Array.from({ length: Math.ceil(total / BATCH) }, (_, i) =>
+          supabase
+            .from('expenses')
+            .select('*')
+            .eq('station_id', stationId)
+            .eq('category', 'supplies')
+            .order('expense_date', { ascending: false })
+            .order('created_at',   { ascending: false })
+            .range(i * BATCH, i * BATCH + BATCH - 1)
+        )
+      )
+      for (const res of batchResults) {
+        if (res.error) throw new Error(res.error.message)
+      }
+      const rows: Expense[] = batchResults.flatMap((r) => (r.data ?? []) as Expense[])
+
+      const matched = rows.filter((row) => matchesSupply(row.item, supplyName))
       setData(matched)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load history')
