@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { formatInTimeZone } from 'date-fns-tz'
-import { Paperclip, X, Info } from 'lucide-react'
+import { Paperclip, X, Info, Plus } from 'lucide-react'
 import { Modal } from '@/components/shared/Modal'
 import { DatePickerInput } from '@/components/shared/DatePickerInput'
 import { CurrencyInput } from '@/components/shared/CurrencyInput'
@@ -76,6 +76,7 @@ export function ExpenseModal({ isOpen, onClose, expense, supplies, onAdd, onUpda
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [selectedFile,        setSelectedFile]        = useState<File | null>(null)
   const [keepExistingReceipt, setKeepExistingReceipt] = useState(true)
+  const [supplyQuery,         setSupplyQuery]         = useState('')
 
   const {
     register,
@@ -110,6 +111,13 @@ export function ExpenseModal({ isOpen, onClose, expense, supplies, onAdd, onUpda
   const isGasoline        = category === 'gasoline'
   const isNewSupply       = supplySelect === NEW_ITEM_VALUE
 
+  const selectedSupplyObj = (supplySelect && supplySelect !== NEW_ITEM_VALUE)
+    ? (supplies.find((s) => s.id === supplySelect) ?? null)
+    : null
+  const filteredSupplies = supplyQuery.length >= 3
+    ? supplies.filter((s) => s.name.toLowerCase().includes(supplyQuery.toLowerCase()))
+    : []
+
   const derivedPricePerUnit = supplyQtyVal && supplyQtyVal > 0 && amountVal > 0
     ? amountVal / supplyQtyVal
     : null
@@ -118,6 +126,7 @@ export function ExpenseModal({ isOpen, onClose, expense, supplies, onAdd, onUpda
     if (!isOpen) return
     setSelectedFile(null)
     setKeepExistingReceipt(true)
+    setSupplyQuery('')
     if (expense) {
       const matchedSupply = supplies.find((s) => s.name === expense.item)
       reset({
@@ -244,27 +253,78 @@ export function ExpenseModal({ isOpen, onClose, expense, supplies, onAdd, onUpda
         {/* Supplies-specific fields */}
         {isSupplies && (
           <>
-            {/* Item selector */}
+            {/* Item selector — search-then-select */}
             <div className="space-y-1.5">
-              <Label htmlFor="exp-supply">Item <span className="text-destructive">*</span></Label>
-              <select
-                id="exp-supply"
-                value={supplySelect ?? ''}
-                onChange={(e) => setValue('supply_select', e.target.value || null)}
-                className={selectClass}
-              >
-                <option value="">— Select item —</option>
-                {supplies.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-                <option value={NEW_ITEM_VALUE}>+ New item…</option>
-              </select>
+              <Label>Item <span className="text-destructive">*</span></Label>
+
+              {/* Selected existing supply — show chip + X to clear */}
+              {selectedSupplyObj ? (
+                <div className="flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-2">
+                  <span className="flex-1 text-sm">{selectedSupplyObj.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => { setValue('supply_select', null); setSupplyQuery('') }}
+                    className="text-muted-foreground hover:text-foreground transition-colors duration-150"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : !isNewSupply ? (
+                /* Search input + results dropdown */
+                <div className="relative">
+                  <Input
+                    placeholder="Search items… (3+ chars)"
+                    value={supplyQuery}
+                    onChange={(e) => {
+                      setSupplyQuery(e.target.value)
+                      setValue('supply_select', null)
+                    }}
+                    autoComplete="off"
+                  />
+                  {supplyQuery.length >= 3 && (
+                    <div className="absolute z-20 mt-1 w-full rounded-md border border-border bg-card shadow-lg max-h-52 overflow-y-auto">
+                      {filteredSupplies.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className="w-full flex items-center px-3 py-2 hover:bg-accent text-left"
+                          onClick={() => { setValue('supply_select', s.id); setSupplyQuery('') }}
+                        >
+                          <span className="text-sm">{s.name}</span>
+                        </button>
+                      ))}
+                      {filteredSupplies.length === 0 && (
+                        <button
+                          type="button"
+                          className="w-full flex items-center px-3 py-2 hover:bg-accent text-left gap-2"
+                          onClick={() => {
+                            setValue('supply_select', NEW_ITEM_VALUE)
+                            setValue('new_supply_name', supplyQuery)
+                          }}
+                        >
+                          <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span className="text-sm text-primary font-medium">New: "{supplyQuery}"</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : null}
             </div>
 
-            {/* New item name */}
+            {/* New item name — shown after "+ New: …" is selected */}
             {isNewSupply && (
               <div className="space-y-1.5">
-                <Label htmlFor="exp-new-name">New Item Name <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="exp-new-name">New Item Name <span className="text-destructive">*</span></Label>
+                  <button
+                    type="button"
+                    onClick={() => { setValue('supply_select', null); setValue('new_supply_name', null); setSupplyQuery('') }}
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors duration-150"
+                  >
+                    <X className="h-3 w-3" /> Back to search
+                  </button>
+                </div>
                 <Input
                   id="exp-new-name"
                   placeholder="e.g. Seal Cap - Slim"
