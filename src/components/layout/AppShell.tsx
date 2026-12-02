@@ -8,16 +8,22 @@ import { BackwashAlertModal } from '@/components/shared/BackwashAlertModal'
 import { FilterReplacementAlertModal } from '@/components/shared/FilterReplacementAlertModal'
 import { BacteriologicalTestAlertModal } from '@/components/shared/BacteriologicalTestAlertModal'
 import { PhysicalChemicalTestAlertModal } from '@/components/shared/PhysicalChemicalTestAlertModal'
+import { BrineTankBackwashAlertModal } from '@/components/shared/BrineTankBackwashAlertModal'
+import { BrineRegenerationAlertModal } from '@/components/shared/BrineRegenerationAlertModal'
 import { startReminderPolling, stopReminderPolling } from '@/lib/reminders'
 import { useBackwashTracker } from '@/features/maintenance/hooks/useBackwashTracker'
 import { useFilterReplacement } from '@/features/maintenance/hooks/useFilterReplacement'
 import { useBacteriologicalTest } from '@/features/maintenance/hooks/useBacteriologicalTest'
 import { usePhysicalChemicalTest } from '@/features/maintenance/hooks/usePhysicalChemicalTest'
+import { useBrineTankBackwash } from '@/features/maintenance/hooks/useBrineTankBackwash'
+import { useBrineRegeneration } from '@/features/maintenance/hooks/useBrineRegeneration'
 import { useBillsBadge } from '@/features/bills/hooks/useBillsBadge'
 import { useBackwashStore } from '@/stores/backwashStore'
 import { useFilterReplacementStore } from '@/stores/filterReplacementStore'
 import { useBacteriologicalTestStore } from '@/stores/bacteriologicalTestStore'
 import { usePhysicalChemicalTestStore } from '@/stores/physicalChemicalTestStore'
+import { useBrineTankBackwashStore } from '@/stores/brineTankBackwashStore'
+import { useBrineRegenerationStore } from '@/stores/brineRegenerationStore'
 import { useAuthStore } from '@/stores/authStore'
 import { usePlan } from '@/hooks/usePlan'
 import { cn } from '@/lib/utils'
@@ -43,6 +49,16 @@ function BacteriologicalTestDataLoader() {
 
 function PhysicalChemicalTestDataLoader() {
   usePhysicalChemicalTest()
+  return null
+}
+
+function BrineTankBackwashDataLoader() {
+  useBrineTankBackwash()
+  return null
+}
+
+function BrineRegenerationDataLoader() {
+  useBrineRegeneration()
   return null
 }
 
@@ -144,12 +160,14 @@ function FreePlanPreviewToggle() {
 // ── AppShell ──────────────────────────────────────────────────────────────────
 
 export function AppShell() {
-  const [pendingReminders,        setPendingReminders]        = useState<Reminder[]>([])
-  const [hasUpdate,               setHasUpdate]               = useState(false)
-  const [backwashAlertDismissed,  setBackwashAlertDismissed]  = useState(false)
-  const [filterAlertDismissed,    setFilterAlertDismissed]    = useState(false)
-  const [bacteAlertDismissed,     setBacteAlertDismissed]     = useState(false)
-  const [physChemAlertDismissed,  setPhysChemAlertDismissed]  = useState(false)
+  const [pendingReminders,             setPendingReminders]             = useState<Reminder[]>([])
+  const [hasUpdate,                    setHasUpdate]                    = useState(false)
+  const [backwashAlertDismissed,       setBackwashAlertDismissed]       = useState(false)
+  const [filterAlertDismissed,         setFilterAlertDismissed]         = useState(false)
+  const [bacteAlertDismissed,          setBacteAlertDismissed]          = useState(false)
+  const [physChemAlertDismissed,       setPhysChemAlertDismissed]       = useState(false)
+  const [brineBackwashAlertDismissed,  setBrineBackwashAlertDismissed]  = useState(false)
+  const [brineRegenAlertDismissed,     setBrineRegenAlertDismissed]     = useState(false)
   const [sidebarCollapsed,        setSidebarCollapsed]        = useState<boolean>(
     () => localStorage.getItem('sidebar-collapsed') === 'true'
   )
@@ -187,6 +205,20 @@ export function AppShell() {
   const physChemZone          = usePhysicalChemicalTestStore((s) => s.zone)
   const physChemAlertEnabled  = usePhysicalChemicalTestStore((s) => s.alertEnabled)
   const showPhysChemAlert     = !showBackwashAlert && !showFilterAlert && !showBacteAlert && physChemLoaded && physChemConfigured && physChemZone === 'red' && physChemAlertEnabled && !physChemAlertDismissed
+
+  // Brine tank backwash alert — shown after physical & chemical alert is dismissed
+  const brineBackwashLoaded        = useBrineTankBackwashStore((s) => s.isLoaded)
+  const brineBackwashConfigured    = useBrineTankBackwashStore((s) => s.isConfigured)
+  const brineBackwashZone          = useBrineTankBackwashStore((s) => s.zone)
+  const brineBackwashAlertEnabled  = useBrineTankBackwashStore((s) => s.alertEnabled)
+  const showBrineBackwashAlert     = !showBackwashAlert && !showFilterAlert && !showBacteAlert && !showPhysChemAlert && brineBackwashLoaded && brineBackwashConfigured && brineBackwashZone === 'red' && brineBackwashAlertEnabled && !brineBackwashAlertDismissed
+
+  // Brine regeneration alert — shown after brine tank backwash alert is dismissed
+  const brineRegenLoaded        = useBrineRegenerationStore((s) => s.isLoaded)
+  const brineRegenConfigured    = useBrineRegenerationStore((s) => s.isConfigured)
+  const brineRegenZone          = useBrineRegenerationStore((s) => s.zone)
+  const brineRegenAlertEnabled  = useBrineRegenerationStore((s) => s.alertEnabled)
+  const showBrineRegenAlert     = !showBackwashAlert && !showFilterAlert && !showBacteAlert && !showPhysChemAlert && !showBrineBackwashAlert && brineRegenLoaded && brineRegenConfigured && brineRegenZone === 'red' && brineRegenAlertEnabled && !brineRegenAlertDismissed
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -236,6 +268,8 @@ export function AppShell() {
       <FilterReplacementDataLoader />
       <BacteriologicalTestDataLoader />
       <PhysicalChemicalTestDataLoader />
+      <BrineTankBackwashDataLoader />
+      <BrineRegenerationDataLoader />
       <BillsBadgeLoader />
 
       <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
@@ -284,6 +318,16 @@ export function AppShell() {
       {showPhysChemAlert && (
         <PhysicalChemicalTestAlertModal
           onDismiss={() => setPhysChemAlertDismissed(true)}
+        />
+      )}
+      {showBrineBackwashAlert && (
+        <BrineTankBackwashAlertModal
+          onDismiss={() => setBrineBackwashAlertDismissed(true)}
+        />
+      )}
+      {showBrineRegenAlert && (
+        <BrineRegenerationAlertModal
+          onDismiss={() => setBrineRegenAlertDismissed(true)}
         />
       )}
     </div>

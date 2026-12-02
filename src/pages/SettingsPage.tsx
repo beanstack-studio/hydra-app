@@ -17,6 +17,8 @@ import { BackwashCard } from '@/features/maintenance/components/BackwashCard'
 import { FilterReplacementCard } from '@/features/maintenance/components/FilterReplacementCard'
 import { BacteriologicalTestCard } from '@/features/maintenance/components/BacteriologicalTestCard'
 import { PhysicalChemicalTestCard } from '@/features/maintenance/components/PhysicalChemicalTestCard'
+import { BrineTankBackwashCard } from '@/features/maintenance/components/BrineTankBackwashCard'
+import { BrineRegenerationCard } from '@/features/maintenance/components/BrineRegenerationCard'
 import { PlanSettings } from '@/features/settings/components/PlanSettings'
 import { AccountSettings } from '@/features/settings/components/AccountSettings'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +28,8 @@ import { useBackwashStore } from '@/stores/backwashStore'
 import { useFilterReplacementStore } from '@/stores/filterReplacementStore'
 import { useBacteriologicalTestStore } from '@/stores/bacteriologicalTestStore'
 import { usePhysicalChemicalTestStore } from '@/stores/physicalChemicalTestStore'
+import { useBrineTankBackwashStore } from '@/stores/brineTankBackwashStore'
+import { useBrineRegenerationStore } from '@/stores/brineRegenerationStore'
 
 type Section = 'business' | 'products' | 'maintenance' | 'team' | 'plan' | 'account'
 
@@ -168,6 +172,8 @@ export default function SettingsPage() {
               <FilterReplacementCard />
               <BacteriologicalTestCard />
               <PhysicalChemicalTestCard />
+              <BrineTankBackwashCard />
+              <BrineRegenerationCard />
             </div>
             <div>
               <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
@@ -217,26 +223,34 @@ export default function SettingsPage() {
     const isLocked = isFree && SECTION_FREE_LOCKED.has(section.id)
 
     // Maintenance badge — shown when any configured tracker needs attention
-    const backwashZone        = useBackwashStore((s) => s.zone)
-    const backwashLoaded      = useBackwashStore((s) => s.isLoaded)
-    const backwashConfigured  = useBackwashStore((s) => s.isConfigured)
-    const filterZone          = useFilterReplacementStore((s) => s.zone)
-    const filterConfigured    = useFilterReplacementStore((s) => s.isConfigured)
-    const bacteZone           = useBacteriologicalTestStore((s) => s.zone)
-    const bacteConfigured     = useBacteriologicalTestStore((s) => s.isConfigured)
-    const physChemZone        = usePhysicalChemicalTestStore((s) => s.zone)
-    const physChemConfigured  = usePhysicalChemicalTestStore((s) => s.isConfigured)
+    const backwashZone             = useBackwashStore((s) => s.zone)
+    const backwashLoaded           = useBackwashStore((s) => s.isLoaded)
+    const backwashConfigured       = useBackwashStore((s) => s.isConfigured)
+    const filterZone               = useFilterReplacementStore((s) => s.zone)
+    const filterConfigured         = useFilterReplacementStore((s) => s.isConfigured)
+    const bacteZone                = useBacteriologicalTestStore((s) => s.zone)
+    const bacteConfigured          = useBacteriologicalTestStore((s) => s.isConfigured)
+    const physChemZone             = usePhysicalChemicalTestStore((s) => s.zone)
+    const physChemConfigured       = usePhysicalChemicalTestStore((s) => s.isConfigured)
+    const brineBackwashZone        = useBrineTankBackwashStore((s) => s.zone)
+    const brineBackwashConfigured  = useBrineTankBackwashStore((s) => s.isConfigured)
+    const brineRegenZone           = useBrineRegenerationStore((s) => s.zone)
+    const brineRegenConfigured     = useBrineRegenerationStore((s) => s.isConfigured)
     const showMaintenanceBadge = section.id === 'maintenance' && !isLocked && (
       (backwashLoaded && backwashConfigured && backwashZone !== 'green') ||
-      (filterConfigured  && filterZone   !== 'green') ||
-      (bacteConfigured   && bacteZone    !== 'green') ||
-      (physChemConfigured && physChemZone !== 'green')
+      (filterConfigured       && filterZone       !== 'green') ||
+      (bacteConfigured        && bacteZone        !== 'green') ||
+      (physChemConfigured     && physChemZone     !== 'green') ||
+      (brineBackwashConfigured && brineBackwashZone !== 'green') ||
+      (brineRegenConfigured   && brineRegenZone   !== 'green')
     )
     const maintenanceBadgeClass =
-      (backwashConfigured && backwashZone === 'red') ||
-      (filterConfigured   && filterZone   === 'red') ||
-      (bacteConfigured    && bacteZone    === 'red') ||
-      (physChemConfigured && physChemZone === 'red')
+      (backwashConfigured      && backwashZone      === 'red') ||
+      (filterConfigured        && filterZone        === 'red') ||
+      (bacteConfigured         && bacteZone         === 'red') ||
+      (physChemConfigured      && physChemZone      === 'red') ||
+      (brineBackwashConfigured && brineBackwashZone === 'red') ||
+      (brineRegenConfigured    && brineRegenZone    === 'red')
         ? 'bg-red-500'
         : 'bg-yellow-400'
 

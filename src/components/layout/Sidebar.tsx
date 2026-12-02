@@ -23,6 +23,8 @@ import { useBackwashStore } from '@/stores/backwashStore'
 import { useFilterReplacementStore } from '@/stores/filterReplacementStore'
 import { useBacteriologicalTestStore } from '@/stores/bacteriologicalTestStore'
 import { usePhysicalChemicalTestStore } from '@/stores/physicalChemicalTestStore'
+import { useBrineTankBackwashStore } from '@/stores/brineTankBackwashStore'
+import { useBrineRegenerationStore } from '@/stores/brineRegenerationStore'
 import { useBillsBadgeStore } from '@/stores/billsBadgeStore'
 import { supabase } from '@/lib/supabase'
 
@@ -81,29 +83,37 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const stationName     = station?.name ?? 'My Station'
   const planLabel       = station?.plan === 'free' ? 'Free' : 'Pro'
 
-  const backwashZone        = useBackwashStore((s) => s.zone)
-  const backwashLoaded      = useBackwashStore((s) => s.isLoaded)
-  const backwashConfigured  = useBackwashStore((s) => s.isConfigured)
-  const filterZone          = useFilterReplacementStore((s) => s.zone)
-  const filterConfigured    = useFilterReplacementStore((s) => s.isConfigured)
-  const bacteZone           = useBacteriologicalTestStore((s) => s.zone)
-  const bacteConfigured     = useBacteriologicalTestStore((s) => s.isConfigured)
-  const physChemZone        = usePhysicalChemicalTestStore((s) => s.zone)
-  const physChemConfigured  = usePhysicalChemicalTestStore((s) => s.isConfigured)
-  const billsBadgeZone      = useBillsBadgeStore((s) => s.zone)
+  const backwashZone             = useBackwashStore((s) => s.zone)
+  const backwashLoaded           = useBackwashStore((s) => s.isLoaded)
+  const backwashConfigured       = useBackwashStore((s) => s.isConfigured)
+  const filterZone               = useFilterReplacementStore((s) => s.zone)
+  const filterConfigured         = useFilterReplacementStore((s) => s.isConfigured)
+  const bacteZone                = useBacteriologicalTestStore((s) => s.zone)
+  const bacteConfigured          = useBacteriologicalTestStore((s) => s.isConfigured)
+  const physChemZone             = usePhysicalChemicalTestStore((s) => s.zone)
+  const physChemConfigured       = usePhysicalChemicalTestStore((s) => s.isConfigured)
+  const brineBackwashZone        = useBrineTankBackwashStore((s) => s.zone)
+  const brineBackwashConfigured  = useBrineTankBackwashStore((s) => s.isConfigured)
+  const brineRegenZone           = useBrineRegenerationStore((s) => s.zone)
+  const brineRegenConfigured     = useBrineRegenerationStore((s) => s.isConfigured)
+  const billsBadgeZone           = useBillsBadgeStore((s) => s.zone)
 
   // Badge only shows when the card is both loaded AND configured AND in a non-green zone.
   // Unconfigured cards contribute nothing to the badge — they have their own "Set up" CTA.
-  const showBackwashBadge    = backwashLoaded && backwashConfigured && backwashZone !== 'green'
-  const showFilterBadge      = filterConfigured && filterZone !== 'green'
-  const showBacteBadge       = bacteConfigured && bacteZone !== 'green'
-  const showPhysChemBadge    = physChemConfigured && physChemZone !== 'green'
-  const showMaintenanceBadge = showBackwashBadge || showFilterBadge || showBacteBadge || showPhysChemBadge
+  const showBackwashBadge      = backwashLoaded && backwashConfigured && backwashZone !== 'green'
+  const showFilterBadge        = filterConfigured && filterZone !== 'green'
+  const showBacteBadge         = bacteConfigured && bacteZone !== 'green'
+  const showPhysChemBadge      = physChemConfigured && physChemZone !== 'green'
+  const showBrineBackwashBadge = brineBackwashConfigured && brineBackwashZone !== 'green'
+  const showBrineRegenBadge    = brineRegenConfigured && brineRegenZone !== 'green'
+  const showMaintenanceBadge   = showBackwashBadge || showFilterBadge || showBacteBadge || showPhysChemBadge || showBrineBackwashBadge || showBrineRegenBadge
   const maintenanceBadgeClass =
-    (backwashConfigured && backwashZone === 'red') ||
-    (filterConfigured   && filterZone   === 'red') ||
-    (bacteConfigured    && bacteZone    === 'red') ||
-    (physChemConfigured && physChemZone === 'red')
+    (backwashConfigured     && backwashZone     === 'red') ||
+    (filterConfigured       && filterZone       === 'red') ||
+    (bacteConfigured        && bacteZone        === 'red') ||
+    (physChemConfigured     && physChemZone     === 'red') ||
+    (brineBackwashConfigured && brineBackwashZone === 'red') ||
+    (brineRegenConfigured   && brineRegenZone   === 'red')
       ? 'bg-red-500'
       : 'bg-yellow-400'
 

@@ -4,6 +4,10 @@ import type { ReactNode } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { useBackwashStore } from '@/stores/backwashStore'
 import { useFilterReplacementStore } from '@/stores/filterReplacementStore'
+import { useBacteriologicalTestStore } from '@/stores/bacteriologicalTestStore'
+import { usePhysicalChemicalTestStore } from '@/stores/physicalChemicalTestStore'
+import { useBrineTankBackwashStore } from '@/stores/brineTankBackwashStore'
+import { useBrineRegenerationStore } from '@/stores/brineRegenerationStore'
 import { cn } from '@/lib/utils'
 
 interface PageHeaderProps {
@@ -18,16 +22,33 @@ export function PageHeader({ title, children }: PageHeaderProps) {
   const stationPhotoUrl = (station as { photo_url?: string | null } | null)?.photo_url ?? null
   const stationName     = station?.name ?? ''
 
-  const backwashZone        = useBackwashStore((s) => s.zone)
-  const backwashLoaded      = useBackwashStore((s) => s.isLoaded)
-  const backwashConfigured  = useBackwashStore((s) => s.isConfigured)
-  const filterZone          = useFilterReplacementStore((s) => s.zone)
-  const filterConfigured    = useFilterReplacementStore((s) => s.isConfigured)
-  const showBackwashBadge   = backwashLoaded && backwashConfigured && backwashZone !== 'green'
-  const showFilterBadge     = filterConfigured && filterZone !== 'green'
-  const showBadge           = showBackwashBadge || showFilterBadge
-  const badgeClass          =
-    (backwashConfigured && backwashZone === 'red') || (filterConfigured && filterZone === 'red')
+  const backwashZone             = useBackwashStore((s) => s.zone)
+  const backwashLoaded           = useBackwashStore((s) => s.isLoaded)
+  const backwashConfigured       = useBackwashStore((s) => s.isConfigured)
+  const filterZone               = useFilterReplacementStore((s) => s.zone)
+  const filterConfigured         = useFilterReplacementStore((s) => s.isConfigured)
+  const bacteZone                = useBacteriologicalTestStore((s) => s.zone)
+  const bacteConfigured          = useBacteriologicalTestStore((s) => s.isConfigured)
+  const physChemZone             = usePhysicalChemicalTestStore((s) => s.zone)
+  const physChemConfigured       = usePhysicalChemicalTestStore((s) => s.isConfigured)
+  const brineBackwashZone        = useBrineTankBackwashStore((s) => s.zone)
+  const brineBackwashConfigured  = useBrineTankBackwashStore((s) => s.isConfigured)
+  const brineRegenZone           = useBrineRegenerationStore((s) => s.zone)
+  const brineRegenConfigured     = useBrineRegenerationStore((s) => s.isConfigured)
+  const showBadge =
+    (backwashLoaded && backwashConfigured && backwashZone !== 'green') ||
+    (filterConfigured        && filterZone        !== 'green') ||
+    (bacteConfigured         && bacteZone         !== 'green') ||
+    (physChemConfigured      && physChemZone      !== 'green') ||
+    (brineBackwashConfigured && brineBackwashZone !== 'green') ||
+    (brineRegenConfigured    && brineRegenZone    !== 'green')
+  const badgeClass =
+    (backwashConfigured      && backwashZone      === 'red') ||
+    (filterConfigured        && filterZone        === 'red') ||
+    (bacteConfigured         && bacteZone         === 'red') ||
+    (physChemConfigured      && physChemZone      === 'red') ||
+    (brineBackwashConfigured && brineBackwashZone === 'red') ||
+    (brineRegenConfigured    && brineRegenZone    === 'red')
       ? 'bg-red-500'
       : 'bg-yellow-400'
 
